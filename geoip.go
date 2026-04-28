@@ -43,11 +43,7 @@ type mmdbRecord struct {
 	Location struct {
 		Latitude  float64 `maxminddb:"latitude"`
 		Longitude float64 `maxminddb:"longitude"`
-		TimeZone  string  `maxminddb:"time_zone"`
 	} `maxminddb:"location"`
-	Postal struct {
-		Code string `maxminddb:"code"`
-	} `maxminddb:"postal"`
 }
 
 func openGeoDB() (*geoDB, error) {
@@ -133,9 +129,7 @@ func (g *geoDB) lookup(ipStr string) (*GeoIPLocation, error) {
 		Country:     record.Country.Names.English,
 		CountryCode: record.Country.ISOCode,
 		Continent:   record.Continent.Code,
-		Postal:      record.Postal.Code,
 		Latitude:    record.Location.Latitude,
 		Longitude:   record.Location.Longitude,
-		Timezone:    record.Location.TimeZone,
 	}, nil
 }

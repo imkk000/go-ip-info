@@ -179,10 +179,8 @@ type GeoIPLocation struct {
 	Country     string  `json:"country"`
 	CountryCode string  `json:"country_code"`
 	Continent   string  `json:"continent"`
-	Postal      string  `json:"postal"`
 	Latitude    float64 `json:"latitude"`
 	Longitude   float64 `json:"longitude"`
-	Timezone    string  `json:"timezone"`
 }
 
 type IPLocation struct {
