@@ -9,13 +9,32 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"golang.org/x/net/proxy"
 )
 
-var apiClient = &http.Client{Timeout: 10 * time.Second}
+var apiClient = buildAPIClient()
+
+func buildAPIClient() *http.Client {
+	transport := &http.Transport{}
+	if socks5 := os.Getenv("SOCKS5_PROXY"); socks5 != "" {
+		u, err := url.Parse(socks5)
+		if err == nil {
+			dialer, err := proxy.FromURL(u, proxy.Direct)
+			if err == nil {
+				if cd, ok := dialer.(proxy.ContextDialer); ok {
+					transport.DialContext = cd.DialContext
+				}
+			}
+		}
+	}
+	return &http.Client{Timeout: 10 * time.Second, Transport: transport}
+}
 
 func newNetInfo() http.HandlerFunc {
 	tmpl, _ := template.New("netinfo").Parse(netInfoHTMLTemplate)

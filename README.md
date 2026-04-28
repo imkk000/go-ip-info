@@ -50,7 +50,7 @@ docker run -p 9000:9000 \
 | Variable      | Default                           | Description                                                        |
 | ------------- | --------------------------------- | ------------------------------------------------------------------ |
 | `GEOIP_DB`    | _(auto-download DB-IP City Lite)_ | Path to a custom `.mmdb` City database; skips auto-download        |
-| `SOCKS5_PROXY`   | _(direct)_                        | SOCKS5 proxy for outbound tile fetches, e.g. `socks5://host:1080`     |
+| `SOCKS5_PROXY`   | _(direct)_                        | SOCKS5 proxy for all outbound fetches (tiles + ipapi.co), e.g. `socks5://host:1080` |
 | `TILE_CACHE_DIR` | _(disabled)_                      | Directory to cache tile images on disk; layout is `{z}/{x}/{y}.png`        |
 | `TILE_URL`       | OSM (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`) | Upstream tile server template; use `{z}`, `{x}`, `{y}` placeholders |
 
@@ -69,10 +69,8 @@ docker run -p 9000:9000 \
     "country": "United States",
     "country_code": "US",
     "continent": "NA",
-    "postal": "94035",
     "latitude": 37.386,
-    "longitude": -122.0838,
-    "timezone": "America/Los_Angeles"
+    "longitude": -122.0838
   },
   "whois": "..."
 }
