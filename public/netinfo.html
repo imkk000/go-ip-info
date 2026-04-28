@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Net Info</title>
+  {{if .Location}}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />{{end}}
+  <style>
+    body { font-family: monospace; max-width: 800px; margin: 2rem auto; padding: 0 1rem; background: #1a1a1a; color: #e0e0e0; }
+    h2 { margin-top: 2rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; padding: 0.3rem 0.6rem; border-bottom: 1px solid #333; word-break: break-all; }
+    th { width: 35%; color: #888; }
+    pre { background: #111; padding: 1rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+    button { margin-left: 0.5rem; cursor: pointer; background: #333; color: #e0e0e0; border: 1px solid #555; border-radius: 3px; padding: 0.1rem 0.4rem; }
+    #map { height: 300px; width: 100%; margin-top: 1rem; border-radius: 4px; }
+  </style>
+</head>
+
+<body>
+  <h2>Request Info</h2>
+  <table>
+    <tr><th>IP</th><td><span id="ip">{{.IP}}</span> <button onclick="copy()">Copy</button></td></tr>
+    <tr><th>Country</th><td>{{.Country}}</td></tr>
+    <tr><th>User-Agent</th><td>{{.UserAgent}}</td></tr>
+  </table>
+
+  <h2>Headers</h2>
+  <table>
+    {{range $k, $v := .Headers}}
+    <tr><th>{{$k}}</th><td>{{$v}}</td></tr>
+    {{end}}
+  </table>
+
+  {{if .Location}}
+  <h2>Location</h2>
+  <table>
+    <tr><th>City</th><td>{{.Location.City}}</td></tr>
+    <tr><th>Region</th><td>{{.Location.Region}}</td></tr>
+    <tr><th>Country</th><td>{{.Location.CountryName}}</td></tr>
+    <tr><th>Postal</th><td>{{.Location.Postal}}</td></tr>
+    <tr><th>Coordinates</th><td>{{.Location.Latitude}}, {{.Location.Longitude}}</td></tr>
+    <tr><th>Timezone</th><td>{{.Location.Timezone}}</td></tr>
+    <tr><th>ASN</th><td>{{.Location.Asn}}</td></tr>
+    <tr><th>Org</th><td>{{.Location.Org}}</td></tr>
+  </table>
+  {{end}}
+
+  {{if .Location}}
+  <div id="map"></div>
+  {{end}}
+
+  {{if .GeoIP}}
+  <h2>GeoIP (MaxMind)</h2>
+  <table>
+    <tr><th>City</th><td>{{.GeoIP.City}}</td></tr>
+    <tr><th>Region</th><td>{{.GeoIP.Region}}</td></tr>
+    <tr><th>Country</th><td>{{.GeoIP.Country}} ({{.GeoIP.CountryCode}})</td></tr>
+    <tr><th>Continent</th><td>{{.GeoIP.Continent}}</td></tr>
+    <tr><th>Postal</th><td>{{.GeoIP.Postal}}</td></tr>
+    <tr><th>Coordinates</th><td>{{.GeoIP.Latitude}}, {{.GeoIP.Longitude}}</td></tr>
+    <tr><th>Timezone</th><td>{{.GeoIP.Timezone}}</td></tr>
+  </table>
+  {{end}}
+
+  {{if .Whois}}
+  <h2>Whois</h2>
+  <pre>{{.Whois}}</pre>
+  {{end}}
+
+  {{if .Location}}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map("map").setView([{{.Location.Latitude}}, {{.Location.Longitude}}], 10);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+    L.marker([{{.Location.Latitude}}, {{.Location.Longitude}}]).addTo(map);
+  </script>
+  {{end}}
+
+  <script>
+    function copy() {
+      const text = document.getElementById("ip").textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector("button");
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = "Copy"), 2000);
+      });
+    }
+  </script>
+</body>
+
+</html>
