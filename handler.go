@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -45,7 +46,7 @@ func newNetInfo() http.HandlerFunc {
 			geoCh := make(chan *GeoIPLocation, 1)
 
 			go func() {
-				if loc, err := ipLocation(info.IP); err == nil {
+				if loc, err := ipLocation(r.Context(), info.IP); err == nil {
 					locCh <- loc
 				} else {
 					locCh <- nil
@@ -87,7 +88,7 @@ func newNetInfo() http.HandlerFunc {
 
 		content, err := json.Marshal(info)
 		if err != nil {
-			w.WriteHeader(http.StatusNoContent)
+			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -96,9 +97,9 @@ func newNetInfo() http.HandlerFunc {
 	}
 }
 
-func ipLocation(ip string) (*IPLocation, error) {
+func ipLocation(ctx context.Context, ip string) (*IPLocation, error) {
 	url := fmt.Sprintf(ipLocationURL, ip)
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}

@@ -11,6 +11,8 @@ A lightweight HTTP service that returns network and geolocation information abou
 
 Browser requests (`User-Agent` contains `Mozilla/5.0`) receive an HTML page with a Leaflet map. All other clients receive JSON.
 
+Map tiles are served via a built-in proxy at `/tiles/{z}/{x}/{y}` — the browser never contacts OpenStreetMap directly. If `SOCKS5_PROXY` is set, tile fetches are routed through it. Leaflet JS/CSS assets and marker images are embedded in the binary and served from `/vendor/`.
+
 ## Running
 
 ### Docker
@@ -45,9 +47,10 @@ docker run -p 9000:9000 \
 
 ## Environment Variables
 
-| Variable   | Default                          | Description                                              |
-| ---------- | -------------------------------- | -------------------------------------------------------- |
-| `GEOIP_DB` | _(auto-download DB-IP City Lite)_ | Path to a custom `.mmdb` City database; skips auto-download |
+| Variable      | Default                           | Description                                                        |
+| ------------- | --------------------------------- | ------------------------------------------------------------------ |
+| `GEOIP_DB`    | _(auto-download DB-IP City Lite)_ | Path to a custom `.mmdb` City database; skips auto-download        |
+| `SOCKS5_PROXY`| _(direct)_                        | SOCKS5 proxy for outbound OSM tile fetches, e.g. `socks5://host:1080` |
 
 ## Response Fields (`?type=full`)
 

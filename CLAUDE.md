@@ -14,11 +14,13 @@ Docker build uses `-X main.addr=:9000` to override the listen address to `:9000`
 
 | File | Purpose |
 |------|---------|
-| `main.go` | Server setup, addr var, embed of HTML template |
+| `main.go` | Server setup, addr var, embed of HTML template and vendor assets |
 | `handler.go` | HTTP logic, struct definitions, ipapi.co + whois helpers |
 | `geoip.go` | GeoIP logic: auto-download DB-IP, mmdb lookup via maxminddb |
 | `logger.go` | Request logging via zerolog; `parseIP` (reads Cloudflare headers) |
+| `tiles.go` | OSM tile proxy (`/tiles/{z}/{x}/{y}`); uses `SOCKS5_PROXY` if set |
 | `public/netinfo.html` | Go `html/template` rendered for browser requests |
+| `public/vendor/` | Embedded static assets: Leaflet JS, CSS, and marker images |
 | `Dockerfile` | Multi-stage build; final image is `alpine`, runs as `nobody` |
 
 ## Key Design Points
@@ -28,6 +30,9 @@ Docker build uses `-X main.addr=:9000` to override the listen address to `:9000`
 - GeoIP DB: if `GEOIP_DB` is unset, `ensureDBIP()` in `geoip.go` auto-downloads DB-IP City Lite at startup, decompresses it, and caches to `$TMPDIR/dbip-city-lite-YYYY-MM.mmdb`. Download uses a 5-minute timeout and a 512 MB `io.LimitReader`. Uses `maxminddb-golang/v2` directly (not the geoip2 wrapper) so it works with any City-schema mmdb.
 - `apiClient` in `handler.go` is a package-level `http.Client{Timeout: 10s}` used for the ipapi.co call.
 - Browser detection is a simple `Mozilla/5.0` substring check in User-Agent.
+- `X-Forwarded-*` and `Cf-*` headers are stripped from the `Headers` map before rendering — they are used internally but not shown in the UI.
+- Map tiles are proxied server-side at `/tiles/{z}/{x}/{y}` (`tiles.go`). `tileClient` is built at startup: if `SOCKS5_PROXY` is set it dials through it via `golang.org/x/net/proxy`, otherwise uses a plain transport.
+- Leaflet JS/CSS and marker images are embedded via `//go:embed public/vendor` in `main.go` and served at `/vendor/` using `fs.Sub` + `http.StripPrefix`.
 
 ## Adding a New Data Source for `?type=full`
 
@@ -43,3 +48,4 @@ Docker build uses `-X main.addr=:9000` to override the listen address to `:9000`
 | `github.com/rs/zerolog` | Structured JSON logging |
 | `github.com/google/uuid` | UUIDv7 for rotating User-Agent on outbound ipapi.co requests |
 | `github.com/oschwald/maxminddb-golang/v2` | Low-level mmdb reads; works with DB-IP and MaxMind files |
+| `golang.org/x/net/proxy` | SOCKS5 dialer for the tile proxy client |

@@ -6,6 +6,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/oschwald/maxminddb-golang/v2 v2.2.0
 	github.com/rs/zerolog v1.35.1
+	golang.org/x/net v0.53.0
 )
 
 require (
