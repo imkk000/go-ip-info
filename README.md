@@ -11,7 +11,7 @@ A lightweight HTTP service that returns network and geolocation information abou
 
 Browser requests (`User-Agent` contains `Mozilla/5.0`) receive an HTML page with a Leaflet map. All other clients receive JSON.
 
-Map tiles are served via a built-in proxy at `/tiles/{z}/{x}/{y}` — the browser never contacts OpenStreetMap directly. If `SOCKS5_PROXY` is set, tile fetches are routed through it. Leaflet JS/CSS assets and marker images are embedded in the binary and served from `/vendor/`.
+Map tiles are proxied server-side at `/tiles/{z}/{x}/{y}` — the browser never contacts the tile server directly and no `Referer` header is forwarded upstream. Leaflet JS/CSS assets and marker images are embedded in the binary and served from `/vendor/`. The upstream tile server is configurable via `TILE_URL`; if `SOCKS5_PROXY` is set, tile fetches are routed through it. Tiles can be cached on disk with `TILE_CACHE_DIR`.
 
 ## Running
 
@@ -50,7 +50,9 @@ docker run -p 9000:9000 \
 | Variable      | Default                           | Description                                                        |
 | ------------- | --------------------------------- | ------------------------------------------------------------------ |
 | `GEOIP_DB`    | _(auto-download DB-IP City Lite)_ | Path to a custom `.mmdb` City database; skips auto-download        |
-| `SOCKS5_PROXY`| _(direct)_                        | SOCKS5 proxy for outbound OSM tile fetches, e.g. `socks5://host:1080` |
+| `SOCKS5_PROXY`   | _(direct)_                        | SOCKS5 proxy for outbound tile fetches, e.g. `socks5://host:1080`     |
+| `TILE_CACHE_DIR` | _(disabled)_                      | Directory to cache tile images on disk; layout is `{z}/{x}/{y}.png`        |
+| `TILE_URL`       | OSM (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`) | Upstream tile server template; use `{z}`, `{x}`, `{y}` placeholders |
 
 ## Response Fields (`?type=full`)
 

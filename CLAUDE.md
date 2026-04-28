@@ -18,7 +18,7 @@ Docker build uses `-X main.addr=:9000` to override the listen address to `:9000`
 | `handler.go` | HTTP logic, struct definitions, ipapi.co + whois helpers |
 | `geoip.go` | GeoIP logic: auto-download DB-IP, mmdb lookup via maxminddb |
 | `logger.go` | Request logging via zerolog; `parseIP` (reads Cloudflare headers) |
-| `tiles.go` | OSM tile proxy (`/tiles/{z}/{x}/{y}`); uses `SOCKS5_PROXY` if set |
+| `tiles.go` | Tile proxy (`/tiles/{z}/{x}/{y}`); configurable upstream via `TILE_URL`, optional SOCKS5, optional disk cache |
 | `public/netinfo.html` | Go `html/template` rendered for browser requests |
 | `public/vendor/` | Embedded static assets: Leaflet JS, CSS, and marker images |
 | `Dockerfile` | Multi-stage build; final image is `alpine`, runs as `nobody` |
@@ -31,7 +31,7 @@ Docker build uses `-X main.addr=:9000` to override the listen address to `:9000`
 - `apiClient` in `handler.go` is a package-level `http.Client{Timeout: 10s}` used for the ipapi.co call.
 - Browser detection is a simple `Mozilla/5.0` substring check in User-Agent.
 - `X-Forwarded-*` and `Cf-*` headers are stripped from the `Headers` map before rendering — they are used internally but not shown in the UI.
-- Map tiles are proxied server-side at `/tiles/{z}/{x}/{y}` (`tiles.go`). `tileClient` is built at startup: if `SOCKS5_PROXY` is set it dials through it via `golang.org/x/net/proxy`, otherwise uses a plain transport.
+- Map tiles are proxied server-side at `/tiles/{z}/{x}/{y}` (`tiles.go`). Upstream URL is `TILE_URL` (defaults to OSM); uses `{z}/{x}/{y}` placeholders. `tileClient` is built at startup: if `SOCKS5_PROXY` is set it dials through it via `golang.org/x/net/proxy`. Outbound requests use randomised browser User-Agent + headers; `Referer` is never forwarded or set — no origin leaks to the tile server. If `TILE_CACHE_DIR` is set, tiles are cached at `{dir}/{z}/{x}/{y}.png` via atomic temp-file + rename; cache hits are served from disk without hitting upstream.
 - Leaflet JS/CSS and marker images are embedded via `//go:embed public/vendor` in `main.go` and served at `/vendor/` using `fs.Sub` + `http.StripPrefix`.
 
 ## Adding a New Data Source for `?type=full`
