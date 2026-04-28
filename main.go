@@ -2,18 +2,21 @@ package main
 
 import (
 	"context"
+	"embed"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/signal"
 	"time"
 
 	"github.com/rs/zerolog/log"
-
-	_ "embed"
 )
 
 //go:embed public/netinfo.html
 var netInfoHTMLTemplate string
+
+//go:embed public/vendor
+var vendorFS embed.FS
 
 var addr = "127.0.0.1:9001"
 
@@ -26,6 +29,8 @@ func main() {
 	mux := http.NewServeMux()
 	handler := newNetInfo()
 
+	vendorSub, _ := fs.Sub(vendorFS, "public/vendor")
+	mux.Handle("/vendor/", http.StripPrefix("/vendor/", http.FileServer(http.FS(vendorSub))))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		defer printLog(r)
 		handler(w, r)

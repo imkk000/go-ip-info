@@ -26,6 +26,9 @@ func newNetInfo() http.HandlerFunc {
 
 		headers := make(map[string]string, len(r.Header))
 		for k, v := range r.Header {
+			if strings.HasPrefix(k, "X-Forwarded") || strings.HasPrefix(k, "Cf-") {
+				continue
+			}
 			headers[k] = strings.Join(v, ", ")
 		}
 

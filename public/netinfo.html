@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Net Info</title>
-  {{if .Location}}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />{{end}}
+  {{if .Location}}<link rel="stylesheet" href="/vendor/leaflet.css" />{{end}}
   <style>
     body { font-family: monospace; max-width: 800px; margin: 2rem auto; padding: 0 1rem; background: #1a1a1a; color: #e0e0e0; }
     h2 { margin-top: 2rem; }
@@ -70,7 +70,7 @@
   {{end}}
 
   {{if .Location}}
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/vendor/leaflet.js"></script>
   <script>
     const map = L.map("map").setView([{{.Location.Latitude}}, {{.Location.Longitude}}], 10);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
