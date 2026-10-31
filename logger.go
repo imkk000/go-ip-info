@@ -10,6 +10,9 @@ import (
 func printLog(r *http.Request) {
 	var headers []string
 	for k, v := range r.Header {
+		if k == "Authorization" {
+			continue
+		}
 		headers = append(headers, k+": "+strings.Join(v, ", "))
 	}
 	log.Info().

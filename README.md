@@ -7,7 +7,16 @@ A lightweight HTTP service that returns network and geolocation information abou
 | Path              | Description                                                                                  |
 | ----------------- | -------------------------------------------------------------------------------------------- |
 | `GET /`           | Basic info: IP, country (from Cloudflare header), user-agent, all request headers            |
-| `GET /?type=full` | Full info: adds ipapi.co location, DB-IP GeoIP location (auto-downloaded), and WHOIS lookup |
+| `GET /?type=full` | Full info: adds ipapi.co location, DB-IP GeoIP location (auto-downloaded), and WHOIS lookup  |
+| `GET /?ip=<ip>`   | Full lookup for an arbitrary IPv4/IPv6 address. Requires `Authorization: Bearer <API_TOKEN>` |
+
+`?ip=` responses contain only `ip`, `location`, `geoip`, and `whois` (no caller headers). Missing or wrong token returns `401`; a malformed IP returns `400`. If `API_TOKEN` is unset, `?ip=` is disabled and always returns `401`.
+
+```sh
+curl -H "Authorization: Bearer $API_TOKEN" "http://127.0.0.1:9001/?ip=1.1.1.1"
+```
+
+Generate a token with `openssl rand -hex 32`.
 
 Browser requests (`User-Agent` contains `Mozilla/5.0`) receive an HTML page with a Leaflet map. All other clients receive JSON.
 
@@ -47,12 +56,13 @@ docker run -p 9000:9000 \
 
 ## Environment Variables
 
-| Variable      | Default                           | Description                                                        |
-| ------------- | --------------------------------- | ------------------------------------------------------------------ |
-| `GEOIP_DB`    | _(auto-download DB-IP City Lite)_ | Path to a custom `.mmdb` City database; skips auto-download        |
-| `SOCKS5_PROXY`   | _(direct)_                        | SOCKS5 proxy for all outbound fetches (tiles + ipapi.co), e.g. `socks5://host:1080` |
-| `TILE_CACHE_DIR` | _(disabled)_                      | Directory to cache tile images on disk; layout is `{z}/{x}/{y}.png`        |
-| `TILE_URL`       | OSM (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`) | Upstream tile server template; use `{z}`, `{x}`, `{y}` placeholders |
+| Variable         | Default                                                | Description                                                                         |
+| ---------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `API_TOKEN`      | _(disabled)_                                           | Static bearer token required for `?ip=` lookups                                     |
+| `GEOIP_DB`       | _(auto-download DB-IP City Lite)_                      | Path to a custom `.mmdb` City database; skips auto-download                         |
+| `SOCKS5_PROXY`   | _(direct)_                                             | SOCKS5 proxy for all outbound fetches (tiles + ipapi.co), e.g. `socks5://host:1080` |
+| `TILE_CACHE_DIR` | _(disabled)_                                           | Directory to cache tile images on disk; layout is `{z}/{x}/{y}.png`                 |
+| `TILE_URL`       | OSM (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`) | Upstream tile server template; use `{z}`, `{x}`, `{y}` placeholders                 |
 
 ## Response Fields (`?type=full`)
 

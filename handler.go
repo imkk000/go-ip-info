@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"strings"
@@ -44,53 +45,27 @@ func newNetInfo() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		userAgent := r.Header.Get("User-Agent")
 
-		headers := make(map[string]string, len(r.Header))
-		for k, v := range r.Header {
-			if strings.HasPrefix(k, "X-Forwarded") || strings.HasPrefix(k, "Cf-") || strings.HasPrefix(k, "Cdn-") {
-				continue
+		query := r.URL.Query()
+		full := query.Get("type") == "full"
+
+		info := callerInfo(r)
+		if query.Has("ip") {
+			if !authorized(r) {
+				w.Header().Set("WWW-Authenticate", `Bearer realm="ip-info"`)
+				http.Error(w, "unauthorized", http.StatusUnauthorized)
+				return
 			}
-			headers[k] = strings.Join(v, ", ")
+			target, err := netip.ParseAddr(query.Get("ip"))
+			if err != nil || target.Zone() != "" {
+				http.Error(w, "invalid ip", http.StatusBadRequest)
+				return
+			}
+			info = NetInfo{IP: target.Unmap().String()}
+			full = true
 		}
 
-		info := NetInfo{
-			Country:   r.Header.Get("Cf-Ipcountry"),
-			IP:        parseIP(r),
-			UserAgent: userAgent,
-			Headers:   headers,
-		}
-
-		if r.URL.Query().Get("type") == "full" {
-			locCh := make(chan *IPLocation, 1)
-			whoisCh := make(chan string, 1)
-			geoCh := make(chan *GeoIPLocation, 1)
-
-			go func() {
-				if loc, err := ipLocation(r.Context(), info.IP); err == nil {
-					locCh <- loc
-				} else {
-					locCh <- nil
-				}
-			}()
-			go func() {
-				if w, err := whoisLookup(info.IP); err == nil {
-					whoisCh <- w
-				} else {
-					whoisCh <- ""
-				}
-			}()
-			go func() {
-				if geo != nil {
-					if g, err := geo.lookup(info.IP); err == nil {
-						geoCh <- g
-						return
-					}
-				}
-				geoCh <- nil
-			}()
-
-			info.Location = <-locCh
-			info.Whois = <-whoisCh
-			info.GeoIP = <-geoCh
+		if full {
+			fullLookup(r.Context(), geo, &info)
 		}
 
 		if tmpl != nil {
@@ -114,6 +89,56 @@ func newNetInfo() http.HandlerFunc {
 		w.WriteHeader(http.StatusOK)
 		w.Write(content)
 	}
+}
+
+func callerInfo(r *http.Request) NetInfo {
+	headers := make(map[string]string, len(r.Header))
+	for k, v := range r.Header {
+		if strings.HasPrefix(k, "X-Forwarded") || strings.HasPrefix(k, "Cf-") || strings.HasPrefix(k, "Cdn-") || k == "Authorization" {
+			continue
+		}
+		headers[k] = strings.Join(v, ", ")
+	}
+	return NetInfo{
+		Country:   r.Header.Get("Cf-Ipcountry"),
+		IP:        parseIP(r),
+		UserAgent: r.Header.Get("User-Agent"),
+		Headers:   headers,
+	}
+}
+
+func fullLookup(ctx context.Context, geo *geoDB, info *NetInfo) {
+	locCh := make(chan *IPLocation, 1)
+	whoisCh := make(chan string, 1)
+	geoCh := make(chan *GeoIPLocation, 1)
+
+	go func() {
+		if loc, err := ipLocation(ctx, info.IP); err == nil {
+			locCh <- loc
+		} else {
+			locCh <- nil
+		}
+	}()
+	go func() {
+		if w, err := whoisLookup(info.IP); err == nil {
+			whoisCh <- w
+		} else {
+			whoisCh <- ""
+		}
+	}()
+	go func() {
+		if geo != nil {
+			if g, err := geo.lookup(info.IP); err == nil {
+				geoCh <- g
+				return
+			}
+		}
+		geoCh <- nil
+	}()
+
+	info.Location = <-locCh
+	info.Whois = <-whoisCh
+	info.GeoIP = <-geoCh
 }
 
 func ipLocation(ctx context.Context, ip string) (*IPLocation, error) {
@@ -183,10 +208,10 @@ func parseWhoisReferral(text string) string {
 }
 
 type NetInfo struct {
-	Country   string            `json:"country"`
+	Country   string            `json:"country,omitempty"`
 	IP        string            `json:"ip"`
-	UserAgent string            `json:"userAgent"`
-	Headers   map[string]string `json:"headers"`
+	UserAgent string            `json:"userAgent,omitempty"`
+	Headers   map[string]string `json:"headers,omitempty"`
 	Location  *IPLocation       `json:"location,omitempty"`
 	GeoIP     *GeoIPLocation    `json:"geoip,omitempty"`
 	Whois     string            `json:"whois,omitempty"`

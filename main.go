@@ -26,6 +26,10 @@ const (
 )
 
 func main() {
+	if apiTokenHash == nil {
+		log.Warn().Msg("API_TOKEN not set; ?ip= lookups are disabled")
+	}
+
 	mux := http.NewServeMux()
 	handler := newNetInfo()
 
